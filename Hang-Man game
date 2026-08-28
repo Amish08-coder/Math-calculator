@@ -1,0 +1,263 @@
+import tkinter as tk
+from tkinter import messagebox
+import random
+
+# ---------------- WORD LIST ----------------
+words = [
+    "python", "computer", "science", "football", "robot",
+    "formula", "school", "gaming", "planet", "hangman"
+]
+
+# ---------------- GAME SETTINGS ----------------
+MAX_WRONG_GUESSES = 6
+
+word = ""
+guessed_letters = []
+wrong_guesses = 0
+
+
+# ---------------- FUNCTIONS ----------------
+def start_new_game():
+    global word, guessed_letters, wrong_guesses
+
+    word = random.choice(words).upper()
+    guessed_letters = []
+    wrong_guesses = 0
+
+    result_label.config(text="")
+    update_game_display()
+    create_letter_buttons()
+
+
+def update_game_display():
+    displayed_word = ""
+
+    for letter in word:
+        if letter in guessed_letters:
+            displayed_word += letter + " "
+        else:
+            displayed_word += "_ "
+
+    word_label.config(text=displayed_word)
+    guesses_label.config(
+        text=f"Wrong guesses: {wrong_guesses} / {MAX_WRONG_GUESSES}"
+    )
+
+    draw_hangman(wrong_guesses)
+
+
+def guess_letter(letter, button):
+    global wrong_guesses
+
+    button.config(state=tk.DISABLED)
+
+    if letter in guessed_letters:
+        return
+
+    guessed_letters.append(letter)
+
+    if letter not in word:
+        wrong_guesses += 1
+
+    update_game_display()
+    check_game_status()
+
+
+def check_game_status():
+    guessed_word = True
+
+    for letter in word:
+        if letter not in guessed_letters:
+            guessed_word = False
+            break
+
+    if guessed_word:
+        result_label.config(text="🎉 You Won!", fg="green")
+        disable_all_buttons()
+        messagebox.showinfo("Hangman", f"Congratulations! You guessed the word:\n{word}")
+
+    elif wrong_guesses >= MAX_WRONG_GUESSES:
+        result_label.config(text=f"😢 You Lost! The word was: {word}", fg="red")
+        disable_all_buttons()
+        messagebox.showinfo("Hangman", f"Game Over!\nThe word was: {word}")
+
+
+def disable_all_buttons():
+    for button in letter_buttons:
+        button.config(state=tk.DISABLED)
+
+
+def create_letter_buttons():
+    global letter_buttons
+
+    for widget in letters_frame.winfo_children():
+        widget.destroy()
+
+    letter_buttons = []
+
+    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+    for index, letter in enumerate(alphabet):
+        button = tk.Button(
+            letters_frame,
+            text=letter,
+            width=4,
+            height=2,
+            font=("Arial", 11, "bold"),
+            bg="#dbeafe",
+            command=lambda l=letter: guess_letter(l, button_map[l])
+        )
+
+        row = index // 9
+        column = index % 9
+
+        button.grid(row=row, column=column, padx=3, pady=3)
+
+        letter_buttons.append(button)
+
+        if "button_map" not in globals():
+            pass
+
+
+def draw_hangman(stage):
+    canvas.delete("all")
+
+    # Gallows
+    canvas.create_line(40, 250, 180, 250, width=4)
+    canvas.create_line(80, 250, 80, 30, width=4)
+    canvas.create_line(80, 30, 160, 30, width=4)
+    canvas.create_line(160, 30, 160, 60, width=4)
+
+    # Head
+    if stage >= 1:
+        canvas.create_oval(135, 60, 185, 110, width=3)
+
+    # Body
+    if stage >= 2:
+        canvas.create_line(160, 110, 160, 170, width=3)
+
+    # Left arm
+    if stage >= 3:
+        canvas.create_line(160, 125, 125, 145, width=3)
+
+    # Right arm
+    if stage >= 4:
+        canvas.create_line(160, 125, 195, 145, width=3)
+
+    # Left leg
+    if stage >= 5:
+        canvas.create_line(160, 170, 125, 215, width=3)
+
+    # Right leg
+    if stage >= 6:
+        canvas.create_line(160, 170, 195, 215, width=3)
+
+
+# ---------------- MAIN WINDOW ----------------
+root = tk.Tk()
+root.title("Hangman Game")
+root.geometry("620x620")
+root.config(bg="#f8fafc")
+root.resizable(False, False)
+
+title_label = tk.Label(
+    root,
+    text="HANGMAN GAME",
+    font=("Arial", 24, "bold"),
+    bg="#f8fafc",
+    fg="#1e3a8a"
+)
+title_label.pack(pady=15)
+
+canvas = tk.Canvas(
+    root,
+    width=250,
+    height=270,
+    bg="white",
+    highlightthickness=1,
+    highlightbackground="#94a3b8"
+)
+canvas.pack(pady=5)
+
+word_label = tk.Label(
+    root,
+    text="",
+    font=("Consolas", 24, "bold"),
+    bg="#f8fafc",
+    fg="#111827"
+)
+word_label.pack(pady=12)
+
+guesses_label = tk.Label(
+    root,
+    text="",
+    font=("Arial", 14),
+    bg="#f8fafc",
+    fg="#374151"
+)
+guesses_label.pack(pady=5)
+
+result_label = tk.Label(
+    root,
+    text="",
+    font=("Arial", 16, "bold"),
+    bg="#f8fafc"
+)
+result_label.pack(pady=5)
+
+letters_frame = tk.Frame(root, bg="#f8fafc")
+letters_frame.pack(pady=10)
+
+new_game_button = tk.Button(
+    root,
+    text="New Game",
+    font=("Arial", 13, "bold"),
+    bg="#2563eb",
+    fg="white",
+    activebackground="#1d4ed8",
+    activeforeground="white",
+    width=14,
+    command=start_new_game
+)
+new_game_button.pack(pady=15)
+
+
+# Dictionary needed for letter buttons
+button_map = {}
+
+# Improved button creation function
+def create_letter_buttons():
+    global letter_buttons, button_map
+
+    for widget in letters_frame.winfo_children():
+        widget.destroy()
+
+    letter_buttons = []
+    button_map = {}
+
+    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+    for index, letter in enumerate(alphabet):
+        button = tk.Button(
+            letters_frame,
+            text=letter,
+            width=4,
+            height=2,
+            font=("Arial", 11, "bold"),
+            bg="#dbeafe"
+        )
+
+        button.config(
+            command=lambda l=letter, b=button: guess_letter(l, b)
+        )
+
+        row = index // 9
+        column = index % 9
+        button.grid(row=row, column=column, padx=3, pady=3)
+
+        letter_buttons.append(button)
+        button_map[letter] = button
+
+
+start_new_game()
+root.mainloop()
